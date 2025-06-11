@@ -88,7 +88,7 @@ function getWebviewContent(output: string): string {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cat Coding</title>
+    <title>While* visual interpreter</title>
 </head>
 <style>
 	button {
