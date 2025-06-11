@@ -117,20 +117,6 @@ function getWebviewContent(output: string): string {
 			command: 'run',
 		});
 	}
-
-
-
-	// Handle the message inside the webview
-	window.addEventListener('message', event => {
-
-		const message = event.data; // The JSON data our extension sent
-
-		switch (message.command) {
-			case 'run':
-				run();
-				break;
-		}
-	});
 </script>
 <body>
     <h1>While* visual interpreter</h1>
