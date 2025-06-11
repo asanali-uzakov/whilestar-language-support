@@ -2,16 +2,6 @@ import * as vscode from 'vscode';
 import { run } from './wiz-commands';
 
 export function activate(context: vscode.ExtensionContext) {
-
-	let filename = '';
-	let text = '';
-
-	vscode.workspace.onDidChangeTextDocument(function (event) {
-		filename = event.document.fileName;
-		text = event.document.getText();
-	});
-
-
 	let panel: vscode.WebviewPanel | undefined = undefined;
 
 
