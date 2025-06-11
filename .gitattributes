@@ -1,0 +1,2 @@
+whilestar-language-support-0.0.1.vsix filter=lfs diff=lfs merge=lfs -text
+wiz filter=lfs diff=lfs merge=lfs -text
