@@ -15,13 +15,19 @@ export function activate(context: vscode.ExtensionContext) {
 	let panel: vscode.WebviewPanel | undefined = undefined;
 
 
-	const openInterpreter = vscode.commands.registerCommand('whileStar.openInterpreter', () => {
+	function openCommand() {
+		if (panel && panel.visible) {
+			panel.reveal(vscode.ViewColumn.Beside);
+			return;
+		}
+
 		panel = vscode.window.createWebviewPanel(
 			'whileStarInterpreter',
 			'While Star Interpreter',
 			vscode.ViewColumn.Beside,
 			{ enableScripts: true }
 		);
+
 		updateWebviewContent();
 
 
@@ -29,26 +35,28 @@ export function activate(context: vscode.ExtensionContext) {
 			message => {
 				switch (message.command) {
 					case 'run':
-						runCommandHanldler();
+						runCommand();
 						return;
 				}
 			},
 			undefined,
 			context.subscriptions
 		);
-	});
 
-	const runCommand = vscode.commands.registerCommand('whileStar.run', () => {
-		runCommandHanldler();
-	});
+		panel.onDidDispose(() => {
+			panel = undefined;
+		}
+		);
+	}
 
-	function runCommandHanldler() {
+	function runCommand() {
 		if (!panel) {
 			return;
 		}
 		const response = run(getActiveEditorContent(), 1, '');
 		updateWebviewContent(response);
 	}
+
 
 
 
@@ -66,7 +74,20 @@ export function activate(context: vscode.ExtensionContext) {
 
 
 
-	context.subscriptions.push(openInterpreter, runCommand);
+	const openCommandHandler = vscode.commands.registerCommand('whileStar.openInterpreter', () => {
+		openCommand();
+	});
+
+	const runCommandHandler = vscode.commands.registerCommand('whileStar.run', () => {
+		if (!panel) {
+			console.log('Panel not found, opening interpreter...');
+			vscode.commands.executeCommand('whileStar.openInterpreter');
+		}
+		runCommand();
+	});
+
+
+	context.subscriptions.push(openCommandHandler, runCommandHandler);
 }
 
 
