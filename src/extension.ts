@@ -1,11 +1,21 @@
 import * as vscode from 'vscode';
-import { run } from './wiz-commands';
+import { run, debug, tc, proof } from './wiz-commands';
+import { startServer, stopServer } from './serverController';
+import path from 'path';
+import fs from 'fs';
 
 export function activate(context: vscode.ExtensionContext) {
+
+	startServer(context.extensionPath);
+
 	let panel: vscode.WebviewPanel | undefined = undefined;
 
+	let steps = 50; // Default steps
+	let inputs = ''; // Default inputs
 
-	function openCommand() {
+
+	async function openCommand() {
+
 		if (panel && panel.visible) {
 			panel.reveal(vscode.ViewColumn.Beside);
 			return;
@@ -27,6 +37,21 @@ export function activate(context: vscode.ExtensionContext) {
 					case 'run':
 						runCommand();
 						return;
+					case 'debug':
+						debugCommand();
+						return;
+					case 'tc':
+						tcCommand();
+						return;
+					case 'proof':
+						proofCommand();
+						return;
+					case 'updateSteps':
+						steps = parseInt(message.value);
+						return;
+					case 'updateInputs':
+						inputs = message.value;
+						return;
 				}
 			},
 			undefined,
@@ -39,16 +64,30 @@ export function activate(context: vscode.ExtensionContext) {
 		);
 	}
 
-	function runCommand() {
-		if (!panel) {
-			return;
-		}
-		const response = run(getActiveEditorContent(), 1, '');
+
+	async function runCommand() {
+		const response = await run(getActiveEditorContent(), steps, inputs);
+		updateWebviewContent(response);
+	}
+
+	async function debugCommand() {
+		const response = await debug(getActiveEditorContent(), steps, inputs);
+		updateWebviewContent(response);
+	}
+
+	async function tcCommand() {
+		const response = await tc(getActiveEditorContent(), steps, inputs);
+		updateWebviewContent(response);
+	}
+
+	async function proofCommand() {
+		const response = await proof(getActiveEditorContent(), steps, inputs);
 		updateWebviewContent(response);
 	}
 
 
 
+	// Helper functions
 
 	function updateWebviewContent(output: string = '') {
 		if (!panel) { return; }
@@ -62,63 +101,65 @@ export function activate(context: vscode.ExtensionContext) {
 		return vscode.window.visibleTextEditors[0].document.getText();
 	}
 
+	function getWebviewContent(output: string): string {
+		const htmlPath = path.join(context.extensionPath, 'src', 'webview.html');
 
+		let htmlContent = fs.readFileSync(htmlPath, 'utf8');
+
+
+		const replaceObject = {
+			'{{STEPS_PLACEHOLDER}}': steps.toString(),
+			'{{INPUTS_PLACEHOLDER}}': inputs,
+			'{{OUTPUT_PLACEHOLDER}}': output
+		};
+
+		for (const [placeholder, value] of Object.entries(replaceObject)) {
+			htmlContent = htmlContent.replace(placeholder, value);
+		}
+		return htmlContent;
+	}
+
+
+
+	// Register commands
 
 	const openCommandHandler = vscode.commands.registerCommand('whileStar.openInterpreter', () => {
-		openCommand();
+		openCommand().catch(error => {
+			console.error('Error opening interpreter:', error);
+		});
 	});
 
 	const runCommandHandler = vscode.commands.registerCommand('whileStar.run', () => {
 		if (!panel) {
 			console.log('Panel not found, opening interpreter...');
-			vscode.commands.executeCommand('whileStar.openInterpreter');
+			openCommand();
 		}
 		runCommand();
 	});
 
+	const debugCommandHandler = vscode.commands.registerCommand('whileStar.debug', () => {
+		if (!panel) {
+			console.log('Panel not found, opening interpreter...');
+			openCommand();
+		}
+		debugCommand();
+	});
 
-	context.subscriptions.push(openCommandHandler, runCommandHandler);
-}
+	const tcCommandHandler = vscode.commands.registerCommand('whileStar.tc', () => {
+		if (!panel) {
+			console.log('Panel not found, opening interpreter...');
+			openCommand();
+		}
+		tcCommand();
+	});
+	const proofCommandHandler = vscode.commands.registerCommand('whileStar.proof', () => {
+		if (!panel) {
+			console.log('Panel not found, opening interpreter...');
+			openCommand();
+		}
+		proofCommand();
+	});
 
 
-
-function getWebviewContent(output: string): string {
-	return `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>While* visual interpreter</title>
-</head>
-<style>
-	button {
-		background-color: var(--vscode-button-background);
-		color: var(--vscode-button-foreground);
-		border: none;
-		border-radius: 8px;
-		padding: 12px;
-		cursor: pointer;
-	}
-</style>
-<script>
-	const vscode = acquireVsCodeApi();
-	function run() {
-		vscode.postMessage({
-			command: 'run',
-		});
-	}
-</script>
-<body>
-    <h1>While* visual interpreter</h1>
-	<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
-		<button onclick="run()">Run</button>
-		<button>Debug</button>
-		<button>Types</button>
-		<button>Check</button>
-	</div>
-	<hr>
-	<h3>Output:</h3>
-	<pre>${output}</pre>
-</body>
-</html>`;
+	context.subscriptions.push(openCommandHandler, runCommandHandler, debugCommandHandler, tcCommandHandler, proofCommandHandler);
 }
