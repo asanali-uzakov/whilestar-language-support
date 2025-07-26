@@ -3,18 +3,28 @@ import { ChildProcess, spawn } from "child_process";
 
 let springBootProcess: ChildProcess | null = null;
 
+const serverType: 'binary' | 'jar' = 'binary'
+
 const JAR_FILE = 'wiz-0.0.1-SNAPSHOT.jar';
+const BINARY_FILE = 'wiz';
 
 export function startServer(currentDir: string) {
 
     const JAR_PATH = currentDir + '/' + JAR_FILE; // Ensure the path is correct
+    const BINARY_PATH = currentDir + '/' + BINARY_FILE; // Ensure the path is correct
 
     if (springBootProcess) {
         console.log('Server is already running');
         return;
     }
 
-    springBootProcess = spawn('java', ['-jar', JAR_PATH]);
+    if (serverType === 'binary') {
+        springBootProcess = spawn(BINARY_PATH, []);
+    } else if (serverType === 'jar') {
+        springBootProcess = spawn('java', ['-jar', JAR_PATH]);
+    }
+
+
     if (!springBootProcess) {
         console.error('Failed to start Spring Boot server');
         return;
