@@ -59,6 +59,23 @@
             gap: 12px;
         }
 
+        .settings {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, opacity 0.2s ease-out;
+            max-height: 1000px;
+            opacity: 1;
+        }
+
+        .settings.hidden {
+            max-height: 0;
+            opacity: 0;
+            margin: 0;
+            padding: 0;
+        }
+
         h1,
         h2,
         h3,
@@ -115,40 +132,56 @@
                 transform: scale(1);
             }
         }
+
+        #settingsToggle {
+            position: absolute;
+            top: 24px;
+            right: 32px;
+            color: var(--vscode-textLink-foreground);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #settingsToggle:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 
 <body>
     <div class="container">
 
+        <p id="settingsToggle">Hide settings</p>
 
-        <h1>While* visual interpreter</h1>
+        <div class="settings">
+            <h1>While* visual interpreter</h1>
 
-        <hr>
-        <p>Settings</p>
+            <hr>
+            <p>Settings</p>
 
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
-            <label for="steps">Max. Steps (<=500) </label>
-                    <label for="inputs">Input Values </label>
-                    <input type="number" id="steps" placeholder="Max. Steps (<=500)" onchange="updateSteps(this.value)"
-                        value="{{STEPS_PLACEHOLDER}}">
-                    <input type="text" id="inputs" placeholder="Type your input values"
-                        onchange="updateInputs(this.value)" value="{{INPUTS_PLACEHOLDER}}">
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                <label for="steps">Max. Steps (<=500) </label>
+                        <label for="inputs">Input Values </label>
+                        <input type="number" id="steps" placeholder="Max. Steps (<=500)"
+                            onchange="updateSteps(this.value)" value="{{STEPS_PLACEHOLDER}}">
+                        <input type="text" id="inputs" placeholder="Type your input values"
+                            onchange="updateInputs(this.value)" value="{{INPUTS_PLACEHOLDER}}">
+            </div>
+
+
+            <hr>
+            <p>Actions</p>
+
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                <button class="action" onclick="run()">Run</button>
+                <button class="action" onclick="debug()">Debug</button>
+                <button class="action" onclick="tc()">Type check</button>
+                <button class="action" onclick="proof()">Proof</button>
+            </div>
+            <hr>
         </div>
 
 
-        <hr>
-        <p>Actions</p>
-
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
-            <button class="action" onclick="run()">Run</button>
-            <button class="action" onclick="debug()">Debug</button>
-            <button class="action" onclick="tc()">Type check</button>
-            <button class="action" onclick="proof()">Proof</button>
-        </div>
-
-
-        <hr>
         <div id="output">{{PAGE_PLACEHOLDER}}</div>
 
     </div>
@@ -204,6 +237,25 @@
                 value,
             });
         }
+
+        function toggleSettings() {
+            const settingsDiv = document.querySelector('.settings');
+            const toggleButton = document.getElementById('settingsToggle');
+
+            if (settingsDiv.classList.contains('hidden')) {
+                settingsDiv.classList.remove('hidden');
+                toggleButton.textContent = 'Hide settings';
+            } else {
+                settingsDiv.classList.add('hidden');
+                toggleButton.textContent = 'Show settings';
+            }
+        }
+
+        // Add event listener when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggleButton = document.getElementById('settingsToggle');
+            toggleButton.addEventListener('click', toggleSettings);
+        });
     </script>
 
     <style>
