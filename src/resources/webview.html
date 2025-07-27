@@ -145,6 +145,191 @@
         #settingsToggle:hover {
             text-decoration: underline;
         }
+
+        /* Debug specific styles */
+        .debug button {
+            padding: 4px 16px;
+            border-radius: 6px;
+        }
+
+        .debug-content {
+            margin-top: 12px;
+        }
+
+        .debug-step {
+            display: grid;
+            gap: 24px;
+            grid-template-columns: 1fr;
+        }
+
+        .debug-step .proof {
+            grid-column: 1 / -1;
+        }
+
+        @media screen and (min-width: 600px) {
+            .debug-step {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .configuration {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media screen and (min-width: 900px) {
+            .debug-step {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+
+            .configuration {
+                grid-column: auto;
+            }
+        }
+
+        .debug-step>h6 {
+            font-size: 0.9rem;
+            grid-column: 1 / -1;
+        }
+
+        .debug-step h6 {
+            font-size: 0.8rem;
+        }
+
+        .debug-step>div {
+            padding: 12px;
+            background-color: var(--vscode-editorWidget-background);
+            border-radius: 8px;
+            overflow-x: scroll;
+        }
+
+        .debug-step pre {
+            border: 1px solid var(--vscode-editorWidget-border);
+        }
+
+        .debug-step code {
+            color: var(--vscode-editor-foreground);
+            background: transparent;
+        }
+
+        .debug-step table {
+            width: 100%;
+            padding: 16px;
+            border-radius: 8px;
+            border-collapse: collapse;
+            margin-block: 12px;
+        }
+
+        .debug-step table th,
+        .debug-step table td {
+            padding: 8px;
+            border: 1px solid var(--vscode-editorWidget-border);
+            text-align: left;
+        }
+
+        .addr {
+            color: #669955;
+            font-weight: bold;
+        }
+
+        .read {
+            color: #e35142;
+            font-weight: bold;
+        }
+
+        .write {
+            color: #0a58ca;
+            font-weight: bold;
+        }
+
+        .vname {
+            color: #ffc107;
+            font-weight: bold;
+        }
+
+        /* Type check specific styles */
+        .tc h6 {
+            font-size: 0.8rem;
+        }
+
+        .type-check-result {
+            background-color: var(--vscode-editorWidget-background);
+            color: var(--vscode-editor-foreground);
+            margin-block: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scrollpane {
+            width: 100%;
+            height: 100%;
+            overflow-x: scroll;
+            overflow-y: scroll;
+        }
+
+        /* Proof styles (shared between debug and tc) */
+        .tc .proof {
+            grid-column: 1 / -1;
+            padding: 24px 12px;
+            text-align: center;
+            display: inline-block;
+            width: max-content;
+        }
+
+        .proof-content {
+            padding: 24px 12px;
+            text-align: center;
+            display: inline-block;
+            width: max-content;
+        }
+
+        .premise {
+            display: inline-block;
+            margin-left: 1em;
+            margin-right: 1em;
+        }
+
+        .conclusion {
+            display: inline;
+        }
+
+        .rule {
+            border-top: 1px solid var(--vscode-editor-foreground);
+            margin-block: 4px;
+            text-align: right;
+            display: block;
+            height: 1px;
+            z-index: 2;
+        }
+
+        .rulename {
+            background-color: black;
+            padding: 1px;
+            color: white;
+            font-size: x-small;
+            visibility: hidden;
+            z-index: 1;
+            position: relative;
+            display: inline-block;
+            height: auto;
+            top: -1.5em;
+        }
+
+        .conclusion>span,
+        .conclusion>span>span {
+            color: var(--vscode-editorInfo-foreground) !important;
+        }
+
+        .ctx {
+            margin: 1em;
+        }
+
+        .proof:hover .rule .rulename {
+            visibility: visible;
+        }
     </style>
 </head>
 
@@ -163,9 +348,9 @@
                 <label for="steps">Max. Steps (<=500) </label>
                         <label for="inputs">Input Values </label>
                         <input type="number" id="steps" placeholder="Max. Steps (<=500)"
-                            onchange="updateSteps(this.value)" value="{{STEPS_PLACEHOLDER}}">
+                            onchange="updateSteps(this.value)" value="50">
                         <input type="text" id="inputs" placeholder="Type your input values"
-                            onchange="updateInputs(this.value)" value="{{INPUTS_PLACEHOLDER}}">
+                            onchange="updateInputs(this.value)" value="">
             </div>
 
 
@@ -182,18 +367,103 @@
         </div>
 
 
-        <div id="output">{{PAGE_PLACEHOLDER}}</div>
+        <div id="output">
+            <div id="content-area">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+        </div>
 
     </div>
 
     <script>
         const vscode = acquireVsCodeApi();
 
+        // Initialize webview state
+        let currentMode = 'empty';
+
+        // Listen for messages from the extension
+        window.addEventListener('message', event => {
+            const message = event.data;
+
+            switch (message.command) {
+                case 'updateContent':
+                    updateContent(message.mode, message.output);
+                    break;
+                case 'updateSettings':
+                    updateSettings(message.steps, message.inputs);
+                    break;
+            }
+        });
+
+        function updateContent(mode, output) {
+            currentMode = mode;
+            const contentArea = document.getElementById('content-area');
+
+            if (mode === 'empty') {
+                contentArea.innerHTML = '<p>Select an action to see results</p>';
+                return;
+            }
+
+            let html = '';
+            switch (mode) {
+                case 'run':
+                    html = `
+                        <div class="run">
+                            <h4>Run output:</h4>
+                            <pre>${output}</pre>
+                        </div>
+                    `;
+                    break;
+                case 'debug':
+                    html = `
+                        <div class="debug">
+                            <h4>Debug output</h4>
+                            <div style="padding-block: 12px;">
+                                <button onclick="debugPrev()">Prev</button>
+                                <button onclick="debugNext()">Next</button>
+                            </div>
+                            ${output}
+                        </div>
+                    `;
+                    break;
+                case 'tc':
+                    html = `
+                        <div class="tc">
+                            <h4>Type check output:</h4>
+                            ${output}
+                        </div>
+                    `;
+                    break;
+                case 'proof':
+                    html = `
+                        <div>
+                            <h4>Proof output:</h4>
+                            <pre>${output}</pre>
+                        </div>
+                    `;
+                    break;
+            }
+
+            contentArea.innerHTML = html;
+        }
+
+        function updateSettings(steps, inputs) {
+            document.getElementById('steps').value = steps;
+            document.getElementById('inputs').value = inputs;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
         function debugPrev() {
             vscode.postMessage({
                 command: 'debugPrev',
             });
         }
+
         function debugNext() {
             vscode.postMessage({
                 command: 'debugNext',
