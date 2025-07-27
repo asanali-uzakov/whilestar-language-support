@@ -51,7 +51,7 @@ export class WebviewManager implements vscode.Disposable {
                         await this.handleRunCommand();
                         break;
                     case 'debug':
-                        await this.handleDebugCommand();
+                        await this.handleDebugCommand(true); // Animate for initial debug command
                         break;
                     case 'tc':
                         await this.handleTcCommand();
@@ -68,12 +68,12 @@ export class WebviewManager implements vscode.Disposable {
                     case 'debugPrev':
                         if (this.debugStep > 1) {
                             this.debugStep--;
-                            await this.handleDebugCommand();
+                            await this.handleDebugCommand(false); // No animation for step navigation
                         }
                         break;
                     case 'debugNext':
                         this.debugStep++;
-                        await this.handleDebugCommand();
+                        await this.handleDebugCommand(false); // No animation for step navigation
                         break;
                 }
             },
@@ -100,13 +100,13 @@ export class WebviewManager implements vscode.Disposable {
         }
     }
 
-    private async handleDebugCommand(): Promise<void> {
+    private async handleDebugCommand(animate: boolean = true): Promise<void> {
         try {
             const content = this.getActiveEditorContent();
             const response = await debug(content, this.steps, this.inputs, this.debugStep);
-            this.updateContent('debug', response);
+            this.updateContent('debug', response, animate);
         } catch (error) {
-            this.updateContent('debug', `Error: ${error}`);
+            this.updateContent('debug', `Error: ${error}`, animate);
         }
     }
 
@@ -130,13 +130,14 @@ export class WebviewManager implements vscode.Disposable {
         }
     }
 
-    private updateContent(mode: WebviewMode, output: string): void {
+    private updateContent(mode: WebviewMode, output: string, animate: boolean = true): void {
         if (!this.panel) return;
 
         this.panel.webview.postMessage({
             command: 'updateContent',
             mode,
-            output
+            output,
+            animate
         });
     }
 
@@ -175,7 +176,7 @@ export class WebviewManager implements vscode.Disposable {
             await this.openWebview();
         }
         this.debugStep = 1; // Reset debug step for new debug session
-        await this.handleDebugCommand();
+        await this.handleDebugCommand(true); // Animate for new debug session
     }
 
     public async executeTc(): Promise<void> {

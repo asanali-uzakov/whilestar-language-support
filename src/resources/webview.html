@@ -330,6 +330,26 @@
         .proof:hover .rule .rulename {
             visibility: visible;
         }
+
+        /* Content area animation */
+        #content-area {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        #content-area.fade-out {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        #content-area.fade-in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Disable animation class */
+        #content-area.no-animation {
+            transition: none !important;
+        }
     </style>
 </head>
 
@@ -387,7 +407,7 @@
 
             switch (message.command) {
                 case 'updateContent':
-                    updateContent(message.mode, message.output);
+                    updateContent(message.mode, message.output, message.animate !== false);
                     break;
                 case 'updateSettings':
                     updateSettings(message.steps, message.inputs);
@@ -395,10 +415,37 @@
             }
         });
 
-        function updateContent(mode, output) {
+        function updateContent(mode, output, animate = true) {
             currentMode = mode;
             const contentArea = document.getElementById('content-area');
 
+            // If no animation is requested, apply content immediately
+            if (!animate) {
+                contentArea.classList.add('no-animation');
+                applyContent(contentArea, mode, output);
+                // Remove no-animation class after a brief delay to allow future animations
+                setTimeout(() => {
+                    contentArea.classList.remove('no-animation');
+                }, 50);
+                return;
+            }
+
+            // Animate content change
+            contentArea.classList.add('fade-out');
+
+            setTimeout(() => {
+                applyContent(contentArea, mode, output);
+                contentArea.classList.remove('fade-out');
+                contentArea.classList.add('fade-in');
+
+                // Clean up animation classes
+                setTimeout(() => {
+                    contentArea.classList.remove('fade-in');
+                }, 300);
+            }, 150);
+        }
+
+        function applyContent(contentArea, mode, output) {
             if (mode === 'empty') {
                 contentArea.innerHTML = '<p>Select an action to see results</p>';
                 return;
@@ -450,12 +497,6 @@
         function updateSettings(steps, inputs) {
             document.getElementById('steps').value = steps;
             document.getElementById('inputs').value = inputs;
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
         }
 
         function debugPrev() {
