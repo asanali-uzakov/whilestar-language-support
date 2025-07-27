@@ -50,7 +50,6 @@
             background: var(--vscode-editor-background);
             color: var(--vscode-editor-foreground);
             margin: 0;
-            height: 100vh;
         }
 
         .container {
@@ -58,19 +57,14 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
-            height: 100%;
         }
 
-        h1 {
-            padding: 0;
-            margin: 0;
-        }
-
-        h3 {
-            padding: 0;
-            margin: 0;
-        }
-
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
         p {
             padding: 0;
             margin: 0;
@@ -81,82 +75,45 @@
             width: 100%;
         }
 
+
+        pre {
+            white-space: pre;
+            word-break: normal;
+            padding: 16px;
+            border-radius: 8px;
+            background-color: var(--vscode-editorWidget-background);
+            color: var(--vscode-editor-foreground);
+            height: fit-content;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            overflow-x: scroll;
+        }
+
         /* Output section */
 
         #output {
-            background-color: var(--vscode-editorWidget-background);
+            /* background-color: var(--vscode-editorWidget-background);
             color: var(--vscode-editor-foreground);
             padding: 12px;
-            border-radius: 12px;
+            border-radius: 12px; */
+
             overflow-y: hidden;
             overflow-x: auto;
             height: 100%;
             font-size: 1rem;
+            /* animation: scale 0.3s ease-in-out; */
         }
 
+        @keyframes scale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
 
-
-        /* Proof */
-
-        .type-check-result {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .scrollpane {
-            width: 100%;
-            height: 100%;
-            overflow-x: scroll;
-            overflow-y: scroll;
-        }
-
-        .proof {
-            padding: 12px;
-            text-align: center;
-            display: inline-block;
-            width: max-content;
-        }
-
-        .premise {
-            display: inline-block;
-            margin-left: 1em;
-            margin-right: 1em;
-        }
-
-        .conclusion {
-            display: inline;
-        }
-
-        .rule {
-            border-top: 1px solid black;
-            text-align: right;
-            display: block;
-            height: 1px;
-            z-index: 2;
-        }
-
-        .rulename {
-            background-color: black;
-            padding: 1px;
-            color: white;
-            font-size: x-small;
-            visibility: hidden;
-            z-index: 1;
-            position: relative;
-            display: inline-block;
-            height: auto;
-            /*right:-2em;*/
-            top: -1.5em;
-        }
-
-        .ctx {
-            margin: 1em;
-        }
-
-        .proof:hover .rule .rulename {
-            visibility: visible;
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
         }
     </style>
 </head>
@@ -184,22 +141,31 @@
         <p>Actions</p>
 
         <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
-            <button onclick="run()">Run</button>
-            <button onclick="debug()">Debug</button>
-            <button onclick="tc()">Types</button>
-            <button onclick="proof()">Check</button>
+            <button class="action" onclick="run()">Run</button>
+            <button class="action" onclick="debug()">Debug</button>
+            <button class="action" onclick="tc()">Type check</button>
+            <button class="action" onclick="proof()">Proof</button>
         </div>
 
 
         <hr>
-
-        <h3>Output:</h3>
-        <div id="output">{{OUTPUT_PLACEHOLDER}}</div>
+        <div id="output">{{PAGE_PLACEHOLDER}}</div>
 
     </div>
 
     <script>
         const vscode = acquireVsCodeApi();
+
+        function debugPrev() {
+            vscode.postMessage({
+                command: 'debugPrev',
+            });
+        }
+        function debugNext() {
+            vscode.postMessage({
+                command: 'debugNext',
+            });
+        }
 
         function run() {
             vscode.postMessage({

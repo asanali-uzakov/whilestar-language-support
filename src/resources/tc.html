@@ -1,0 +1,81 @@
+<div class="tc">
+    <h4>Type check output:</h4>
+    {{OUTPUT_PLACEHOLDER}}
+</div>
+<style>
+    .tc h6 {
+        font-size: 0.8rem;
+    }
+
+    .type-check-result {
+        background-color: var(--vscode-editorWidget-background);
+        color: var(--vscode-editor-foreground);
+        margin-block: 12px;
+        padding: 12px;
+        border-radius: 8px;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .scrollpane {
+        width: 100%;
+        height: 100%;
+        overflow-x: scroll;
+        overflow-y: scroll;
+    }
+
+    .proof {
+        padding: 24px 12px;
+        text-align: center;
+        display: inline-block;
+        width: max-content;
+    }
+
+    .premise {
+        display: inline-block;
+        margin-left: 1em;
+        margin-right: 1em;
+    }
+
+    .conclusion {
+        display: inline;
+    }
+
+    .rule {
+        border-top: 1px solid var(--vscode-editor-foreground);
+        margin-block: 4px;
+        text-align: right;
+        display: block;
+        height: 1px;
+        z-index: 2;
+    }
+
+    .rulename {
+        background-color: black;
+        padding: 1px;
+        color: white;
+        font-size: x-small;
+        visibility: hidden;
+        z-index: 1;
+        position: relative;
+        display: inline-block;
+        height: auto;
+        /*right:-2em;*/
+        top: -1.5em;
+    }
+
+    .conclusion>span,
+    .conclusion>span>span {
+        color: var(--vscode-editorInfo-foreground) !important;
+    }
+
+    .ctx {
+        margin: 1em;
+    }
+
+    .proof:hover .rule .rulename {
+        visibility: visible;
+    }
+</style>

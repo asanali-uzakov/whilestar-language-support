@@ -23,6 +23,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 	let steps = 50; // Default steps
 	let inputs = ''; // Default inputs
+	let debugStep = 1; // Default debug step
 
 
 	async function openCommand() {
@@ -39,7 +40,7 @@ export function activate(context: vscode.ExtensionContext) {
 			{ enableScripts: true }
 		);
 
-		updateWebviewContent();
+		updateWebviewContent('', 'empty');
 
 
 		panel.webview.onDidReceiveMessage(
@@ -63,6 +64,17 @@ export function activate(context: vscode.ExtensionContext) {
 					case 'updateInputs':
 						inputs = message.value;
 						return;
+					case 'debugPrev':
+						if (debugStep > 1) {
+							debugStep--;
+							debugCommand();
+						}
+						return;
+					case 'debugNext':
+						debugStep++;
+						debugCommand();
+						return;
+
 				}
 			},
 			undefined,
@@ -78,32 +90,27 @@ export function activate(context: vscode.ExtensionContext) {
 
 	async function runCommand() {
 		const response = await run(getActiveEditorContent(), steps, inputs);
-		updateWebviewContent(response);
+		updateWebviewContent(response, 'run');
 	}
 
 	async function debugCommand() {
-		const response = await debug(getActiveEditorContent(), steps, inputs);
-		updateWebviewContent(response);
+		const response = await debug(getActiveEditorContent(), steps, inputs, debugStep);
+		updateWebviewContent(response, 'debug');
 	}
 
 	async function tcCommand() {
 		const response = await tc(getActiveEditorContent(), steps, inputs);
-		updateWebviewContent(response);
+		updateWebviewContent(response, 'tc');
 	}
 
 	async function proofCommand() {
 		const response = await proof(getActiveEditorContent(), steps, inputs);
-		updateWebviewContent(response);
+		updateWebviewContent(response, 'proof');
 	}
 
 
 
 	// Helper functions
-
-	function updateWebviewContent(output: string = '') {
-		if (!panel) { return; }
-		panel.webview.html = getWebviewContent(output);
-	}
 
 	function getActiveEditorContent(): string {
 		if (!vscode.window.visibleTextEditors[0]) {
@@ -112,16 +119,28 @@ export function activate(context: vscode.ExtensionContext) {
 		return vscode.window.visibleTextEditors[0].document.getText();
 	}
 
-	function getWebviewContent(output: string): string {
+
+	function updateWebviewContent(output: string = '', page: WebviewPage) {
+		if (!panel) { return; }
+		panel.webview.html = getWebviewContent(output, page);
+	}
+
+
+	type WebviewPage = 'run' | 'debug' | 'tc' | 'proof' | 'empty';
+
+	function getWebviewContent(output: string, page: WebviewPage): string {
 		const htmlPath = path.join(context.extensionPath, 'src', 'resources', 'webview.html');
+		const outputHtmlPath = path.join(context.extensionPath, 'src', 'resources', `${page}.html`);
 
 		let htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
 
+		const pageContent = fs.readFileSync(outputHtmlPath, 'utf8').replace('{{OUTPUT_PLACEHOLDER}}', output);
+
 		const replaceObject = {
 			'{{STEPS_PLACEHOLDER}}': steps.toString(),
 			'{{INPUTS_PLACEHOLDER}}': inputs,
-			'{{OUTPUT_PLACEHOLDER}}': output
+			'{{PAGE_PLACEHOLDER}}': pageContent,
 		};
 
 		for (const [placeholder, value] of Object.entries(replaceObject)) {

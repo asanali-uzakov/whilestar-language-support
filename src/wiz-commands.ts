@@ -19,8 +19,8 @@ export async function run(code: string, steps: number = 50, inputs: string = '')
 };
 
 
-export async function debug(code: string, steps: number = 50, inputs: string = ''): Promise<string> {
-    const response = await fetch("http://localhost:8080/raw/debug", {
+export async function debug(code: string, steps: number = 50, inputs: string = '', step: number = 1): Promise<string> {
+    const response = await fetch(`http://localhost:8080/raw/debug/${step}`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
