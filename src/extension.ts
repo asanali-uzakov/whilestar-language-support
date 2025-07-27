@@ -4,9 +4,20 @@ import { startServer, stopServer } from './serverController';
 import path from 'path';
 import fs from 'fs';
 
+
+export type ServerLocation = 'remote' | 'local';
+export type ServerType = 'binary' | 'jar';
+
+const serverLocation: ServerLocation = 'remote';
+const serverType: ServerType = 'binary';
+
+
+
 export function activate(context: vscode.ExtensionContext) {
 
-	startServer(context.extensionPath);
+	if (serverLocation === 'local') {
+		startServer(context.extensionPath, serverType);
+	}
 
 	let panel: vscode.WebviewPanel | undefined = undefined;
 
@@ -102,7 +113,7 @@ export function activate(context: vscode.ExtensionContext) {
 	}
 
 	function getWebviewContent(output: string): string {
-		const htmlPath = path.join(context.extensionPath, 'src', 'webview.html');
+		const htmlPath = path.join(context.extensionPath, 'src', 'resources', 'webview.html');
 
 		let htmlContent = fs.readFileSync(htmlPath, 'utf8');
 

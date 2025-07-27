@@ -1,14 +1,13 @@
 
 import { ChildProcess, spawn } from "child_process";
+import type { ServerType } from "./extension";
 
 let springBootProcess: ChildProcess | null = null;
-
-const serverType: 'binary' | 'jar' = 'binary'
 
 const JAR_FILE = 'wiz-0.0.1-SNAPSHOT.jar';
 const BINARY_FILE = 'wiz';
 
-export function startServer(currentDir: string) {
+export function startServer(currentDir: string, serverType: ServerType) {
 
     const JAR_PATH = currentDir + '/' + JAR_FILE; // Ensure the path is correct
     const BINARY_PATH = currentDir + '/' + BINARY_FILE; // Ensure the path is correct
