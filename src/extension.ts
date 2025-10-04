@@ -7,7 +7,7 @@ import { WebviewManager } from './webviewManager';
 export type ServerLocation = 'remote' | 'local';
 export type ServerType = 'binary' | 'jar';
 
-const serverLocation: ServerLocation = 'remote';
+const serverLocation: ServerLocation = 'local';
 const serverType: ServerType = 'binary';
 
 let languageClient: LanguageClient;
