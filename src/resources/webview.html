@@ -30,6 +30,13 @@
             transform: scale(0.95);
         }
 
+        button:disabled {
+            background-color: var(--vscode-button-secondaryBackground);
+            color: var(--vscode-button-secondaryForeground);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
         input {
             background-color: var(--vscode-input-background);
             color: var(--vscode-input-foreground);
@@ -350,6 +357,42 @@
         #content-area.no-animation {
             transition: none !important;
         }
+
+        /* Debug highlighting styles */
+        .highlighted {
+            background-color: rgba(255, 193, 7, 0.3);
+            font-weight: bold;
+        }
+
+        .read-highlight {
+            background-color: rgba(34, 80, 139, 0.425);
+            font-weight: bold;
+        }
+
+        .write-highlight {
+            background-color: rgba(220, 20, 60, 0.3);
+            font-weight: bold;
+        }
+
+
+        /* Table styles */
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid var(--vscode-panel-border);
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--vscode-editor-selectionBackground);
+            font-weight: bold;
+        }
     </style>
 </head>
 
@@ -400,6 +443,12 @@
 
         // Initialize webview state
         let currentMode = 'empty';
+        let navigationState = {
+            currentStep: 1,
+            totalSteps: 0,
+            hasNext: false,
+            hasPrevious: false
+        };
 
         // Listen for messages from the extension
         window.addEventListener('message', event => {
@@ -411,6 +460,9 @@
                     break;
                 case 'updateSettings':
                     updateSettings(message.steps, message.inputs);
+                    break;
+                case 'updateNavigation':
+                    updateNavigation(message.currentStep, message.totalSteps, message.hasNext, message.hasPrevious);
                     break;
             }
         });
@@ -466,8 +518,9 @@
                         <div class="debug">
                             <h4>Debug output</h4>
                             <div style="padding-block: 12px;">
-                                <button onclick="debugPrev()">Prev</button>
-                                <button onclick="debugNext()">Next</button>
+                                <button id="debug-prev" onclick="debugPrev()" ${!navigationState.hasPrevious ? 'disabled' : ''}>Prev</button>
+                                <span style="margin: 0 10px;">Step ${navigationState.currentStep} of ${navigationState.totalSteps}</span>
+                                <button id="debug-next" onclick="debugNext()" ${!navigationState.hasNext ? 'disabled' : ''}>Next</button>
                             </div>
                             ${output}
                         </div>
@@ -509,6 +562,24 @@
             vscode.postMessage({
                 command: 'debugNext',
             });
+        }
+
+        function updateNavigation(currentStep, totalSteps, hasNext, hasPrevious) {
+            navigationState = {
+                currentStep,
+                totalSteps,
+                hasNext,
+                hasPrevious
+            };
+
+            // Update navigation buttons if they exist
+            const prevBtn = document.getElementById('debug-prev');
+            const nextBtn = document.getElementById('debug-next');
+            const stepInfo = document.querySelector('.debug span');
+
+            if (prevBtn) prevBtn.disabled = !hasPrevious;
+            if (nextBtn) nextBtn.disabled = !hasNext;
+            if (stepInfo) stepInfo.textContent = `Step ${currentStep} of ${totalSteps}`;
         }
 
         function run() {

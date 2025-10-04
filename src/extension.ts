@@ -85,10 +85,10 @@ export function deactivate(): Thenable<void> | undefined {
 
 function startLanguageClient(context: vscode.ExtensionContext): LanguageClient {
 	const serverModule = context.asAbsolutePath(path.join('out', 'language-server', 'main.js'));
-	
+
 	// The debug options for the server
-	const debugOptions = { 
-		execArgv: ['--nolazy', `--inspect${process.env.DEBUG_BREAK ? '-brk' : ''}=${process.env.DEBUG_SOCKET || '6009'}`] 
+	const debugOptions = {
+		execArgv: ['--nolazy', `--inspect${process.env.DEBUG_BREAK ? '-brk' : ''}=${process.env.DEBUG_SOCKET || '6009'}`]
 	};
 
 	// If the extension is launched in debug mode then the debug server options are used
