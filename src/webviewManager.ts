@@ -53,6 +53,7 @@ export class WebviewManager implements vscode.Disposable {
                         await this.handleRunCommand();
                         break;
                     case 'debug':
+                        this.debugStep = 1;
                         await this.handleDebugCommand(true); // Animate for initial debug command
                         break;
                     case 'tc':
