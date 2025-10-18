@@ -198,8 +198,13 @@ export class WebviewManager implements vscode.Disposable {
     }
 
     private getWebviewContent(): string {
-        const htmlPath = path.join(this.context.extensionPath, 'src', 'resources', 'webview.html');
-        return fs.readFileSync(htmlPath, 'utf8');
+        const htmlPath = path.join(this.context.extensionPath, 'resources', 'webview.html');
+        try {
+            return fs.readFileSync(htmlPath, 'utf8');
+        } catch (err) {
+            console.error('Failed to load webview HTML at', htmlPath, err);
+            return `Error loading webview content`;
+        }
     }
 
     // Public methods for command handlers

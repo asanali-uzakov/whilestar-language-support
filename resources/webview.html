@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>While* visual interpreter</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        /* Top section */
+
+        button {
+            background-color: var(--vscode-button-background);
+            color: var(--vscode-button-foreground);
+            border: none;
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--vscode-button-hoverBackground);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button:disabled {
+            background-color: var(--vscode-button-secondaryBackground);
+            color: var(--vscode-button-secondaryForeground);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        input {
+            background-color: var(--vscode-input-background);
+            color: var(--vscode-input-foreground);
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+        }
+
+        input::placeholder {
+            color: var(--vscode-input-placeholderForeground);
+        }
+
+        label {
+            color: var(--vscode-input-placeholderForeground);
+        }
+
+        body {
+            background: var(--vscode-editor-background);
+            color: var(--vscode-editor-foreground);
+            margin: 0;
+        }
+
+        .container {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .settings {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, opacity 0.2s ease-out;
+            max-height: 1000px;
+            opacity: 1;
+        }
+
+        .settings.hidden {
+            max-height: 0;
+            opacity: 0;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        p {
+            padding: 0;
+            margin: 0;
+        }
+
+        hr {
+            border-color: var(--vscode-panel-border);
+            width: 100%;
+        }
+
+
+        pre {
+            white-space: pre;
+            word-break: normal;
+            padding: 16px;
+            border-radius: 8px;
+            background-color: var(--vscode-editorWidget-background);
+            color: var(--vscode-editor-foreground);
+            height: fit-content;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            overflow-x: scroll;
+        }
+
+        /* Output section */
+
+        #output {
+            /* background-color: var(--vscode-editorWidget-background);
+            color: var(--vscode-editor-foreground);
+            padding: 12px;
+            border-radius: 12px; */
+
+            overflow-y: hidden;
+            overflow-x: auto;
+            height: 100%;
+            font-size: 1rem;
+            /* animation: scale 0.3s ease-in-out; */
+        }
+
+        @keyframes scale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        #settingsToggle {
+            position: absolute;
+            top: 24px;
+            right: 32px;
+            color: var(--vscode-textLink-foreground);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #settingsToggle:hover {
+            text-decoration: underline;
+        }
+
+        /* Debug specific styles */
+        .debug button {
+            padding: 4px 16px;
+            border-radius: 6px;
+        }
+
+        .debug-content {
+            margin-top: 12px;
+        }
+
+        .debug-step {
+            display: grid;
+            gap: 24px;
+            grid-template-columns: 1fr;
+        }
+
+        .debug-step .proof {
+            grid-column: 1 / -1;
+        }
+
+        @media screen and (min-width: 600px) {
+            .debug-step {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .configuration {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media screen and (min-width: 900px) {
+            .debug-step {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+
+            .configuration {
+                grid-column: auto;
+            }
+        }
+
+        .debug-step>h6 {
+            font-size: 0.9rem;
+            grid-column: 1 / -1;
+        }
+
+        .debug-step h6 {
+            font-size: 0.8rem;
+        }
+
+        .debug-step>div {
+            padding: 12px;
+            background-color: var(--vscode-editorWidget-background);
+            border-radius: 8px;
+            overflow-x: scroll;
+        }
+
+        .debug-step pre {
+            border: 1px solid var(--vscode-editorWidget-border);
+        }
+
+        .debug-step code {
+            color: var(--vscode-editor-foreground);
+            background: transparent;
+        }
+
+        .debug-step table {
+            width: 100%;
+            padding: 16px;
+            border-radius: 8px;
+            border-collapse: collapse;
+            margin-block: 12px;
+        }
+
+        .debug-step table th,
+        .debug-step table td {
+            padding: 8px;
+            border: 1px solid var(--vscode-editorWidget-border);
+            text-align: left;
+        }
+
+        .addr {
+            color: #669955;
+            font-weight: bold;
+        }
+
+        .read {
+            color: #e35142;
+            font-weight: bold;
+        }
+
+        .write {
+            color: #0a58ca;
+            font-weight: bold;
+        }
+
+        .vname {
+            color: #ffc107;
+            font-weight: bold;
+        }
+
+        /* Type check specific styles */
+        .tc h6 {
+            font-size: 0.8rem;
+        }
+
+        .type-check-result {
+            background-color: var(--vscode-editorWidget-background);
+            color: var(--vscode-editor-foreground);
+            margin-block: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scrollpane {
+            width: 100%;
+            height: 100%;
+            overflow-x: scroll;
+            overflow-y: scroll;
+        }
+
+        /* Proof styles (shared between debug and tc) */
+        .tc .proof {
+            grid-column: 1 / -1;
+            padding: 24px 12px;
+            text-align: center;
+            display: inline-block;
+            width: max-content;
+        }
+
+        .proof-content {
+            padding: 24px 12px;
+            text-align: center;
+            display: inline-block;
+            width: max-content;
+        }
+
+        .premise {
+            display: inline-block;
+            margin-left: 1em;
+            margin-right: 1em;
+        }
+
+        .conclusion {
+            display: inline;
+        }
+
+        .rule {
+            border-top: 1px solid var(--vscode-editor-foreground);
+            margin-block: 4px;
+            text-align: right;
+            display: block;
+            height: 1px;
+            z-index: 2;
+        }
+
+        .rulename {
+            background-color: black;
+            padding: 1px;
+            color: white;
+            font-size: x-small;
+            visibility: hidden;
+            z-index: 1;
+            position: relative;
+            display: inline-block;
+            height: auto;
+            top: -1.5em;
+        }
+
+        .conclusion>span,
+        .conclusion>span>span {
+            color: var(--vscode-editorInfo-foreground) !important;
+        }
+
+        .ctx {
+            margin: 1em;
+        }
+
+        .proof:hover .rule .rulename {
+            visibility: visible;
+        }
+
+        /* Content area animation */
+        #content-area {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        #content-area.fade-out {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        #content-area.fade-in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Disable animation class */
+        #content-area.no-animation {
+            transition: none !important;
+        }
+
+        /* Debug highlighting styles */
+        .highlighted {
+            background-color: rgba(255, 193, 7, 0.3);
+            font-weight: bold;
+        }
+
+        .read-highlight {
+            background-color: rgba(34, 80, 139, 0.425);
+            font-weight: bold;
+        }
+
+        .write-highlight {
+            background-color: rgba(220, 20, 60, 0.3);
+            font-weight: bold;
+        }
+
+
+        /* Table styles */
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid var(--vscode-panel-border);
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--vscode-editor-selectionBackground);
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <p id="settingsToggle">Hide settings</p>
+
+        <div class="settings">
+            <h4 style="font-size: 1rem; margin-top: 12px;">While* visual interpreter</h4>
+
+            <hr>
+            <p>Settings</p>
+
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                <label for="steps">Max. Steps (<=500) </label>
+                        <label for="inputs">Input Values </label>
+                        <input type="number" id="steps" placeholder="Max. Steps (<=500)"
+                            onchange="updateSteps(this.value)" value="50">
+                        <input type="text" id="inputs" placeholder="Type your input values"
+                            onchange="updateInputs(this.value)" value="">
+            </div>
+
+
+            <hr>
+            <p>Actions</p>
+
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                <button class="action" onclick="run()">Run</button>
+                <button class="action" onclick="debug()">Debug</button>
+                <button class="action" onclick="tc()">Type check</button>
+                <button class="action" onclick="proof()">Proof</button>
+            </div>
+            <hr>
+        </div>
+
+
+        <div id="output">
+            <div id="content-area">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const vscode = acquireVsCodeApi();
+
+        // Initialize webview state
+        let currentMode = 'empty';
+        let navigationState = {
+            currentStep: 1,
+            totalSteps: 0,
+            hasNext: false,
+            hasPrevious: false
+        };
+
+        // Listen for messages from the extension
+        window.addEventListener('message', event => {
+            const message = event.data;
+
+            switch (message.command) {
+                case 'updateContent':
+                    updateContent(message.mode, message.output, message.animate !== false);
+                    break;
+                case 'updateSettings':
+                    updateSettings(message.steps, message.inputs);
+                    break;
+                case 'updateNavigation':
+                    updateNavigation(message.currentStep, message.totalSteps, message.hasNext, message.hasPrevious);
+                    break;
+            }
+        });
+
+        function updateContent(mode, output, animate = true) {
+            currentMode = mode;
+            const contentArea = document.getElementById('content-area');
+
+            // If no animation is requested, apply content immediately
+            if (!animate) {
+                contentArea.classList.add('no-animation');
+                applyContent(contentArea, mode, output);
+                // Remove no-animation class after a brief delay to allow future animations
+                setTimeout(() => {
+                    contentArea.classList.remove('no-animation');
+                }, 50);
+                return;
+            }
+
+            // Animate content change
+            contentArea.classList.add('fade-out');
+
+            setTimeout(() => {
+                applyContent(contentArea, mode, output);
+                contentArea.classList.remove('fade-out');
+                contentArea.classList.add('fade-in');
+
+                // Clean up animation classes
+                setTimeout(() => {
+                    contentArea.classList.remove('fade-in');
+                }, 300);
+            }, 150);
+        }
+
+        function applyContent(contentArea, mode, output) {
+            if (mode === 'empty') {
+                contentArea.innerHTML = '<p>Select an action to see results</p>';
+                return;
+            }
+
+            let html = '';
+            switch (mode) {
+                case 'run':
+                    html = `
+                        <div class="run">
+                            <h4>Run output:</h4>
+                            <pre>${output}</pre>
+                        </div>
+                    `;
+                    break;
+                case 'debug':
+                    html = `
+                        <div class="debug">
+                            <h4>Debug output</h4>
+                            <div style="padding-block: 12px;">
+                                <button id="debug-prev" onclick="debugPrev()" ${!navigationState.hasPrevious ? 'disabled' : ''}>Prev</button>
+                                <span style="margin: 0 10px;">Step ${navigationState.currentStep} of ${navigationState.totalSteps}</span>
+                                <button id="debug-next" onclick="debugNext()" ${!navigationState.hasNext ? 'disabled' : ''}>Next</button>
+                            </div>
+                            ${output}
+                        </div>
+                    `;
+                    break;
+                case 'tc':
+                    html = `
+                        <div class="tc">
+                            <h4>Type check output:</h4>
+                            ${output}
+                        </div>
+                    `;
+                    break;
+                case 'proof':
+                    html = `
+                        <div>
+                            <h4>Proof output:</h4>
+                            <pre>${output}</pre>
+                        </div>
+                    `;
+                    break;
+            }
+
+            contentArea.innerHTML = html;
+        }
+
+        function updateSettings(steps, inputs) {
+            document.getElementById('steps').value = steps;
+            document.getElementById('inputs').value = inputs;
+        }
+
+        function debugPrev() {
+            vscode.postMessage({
+                command: 'debugPrev',
+            });
+        }
+
+        function debugNext() {
+            vscode.postMessage({
+                command: 'debugNext',
+            });
+        }
+
+        function updateNavigation(currentStep, totalSteps, hasNext, hasPrevious) {
+            navigationState = {
+                currentStep,
+                totalSteps,
+                hasNext,
+                hasPrevious
+            };
+
+            // Update navigation buttons if they exist
+            const prevBtn = document.getElementById('debug-prev');
+            const nextBtn = document.getElementById('debug-next');
+            const stepInfo = document.querySelector('.debug span');
+
+            if (prevBtn) prevBtn.disabled = !hasPrevious;
+            if (nextBtn) nextBtn.disabled = !hasNext;
+            if (stepInfo) stepInfo.textContent = `Step ${currentStep} of ${totalSteps}`;
+        }
+
+        function run() {
+            vscode.postMessage({
+                command: 'run',
+            });
+        }
+
+        function debug() {
+            vscode.postMessage({
+                command: 'debug',
+            });
+        }
+
+        function tc() {
+            vscode.postMessage({
+                command: 'tc',
+            });
+        }
+
+        function proof() {
+            vscode.postMessage({
+                command: 'proof',
+            });
+        }
+
+        function updateSteps(value) {
+            vscode.postMessage({
+                command: 'updateSteps',
+                value,
+            });
+        }
+
+        function updateInputs(value) {
+            vscode.postMessage({
+                command: 'updateInputs',
+                value,
+            });
+        }
+
+        function toggleSettings() {
+            const settingsDiv = document.querySelector('.settings');
+            const toggleButton = document.getElementById('settingsToggle');
+
+            if (settingsDiv.classList.contains('hidden')) {
+                settingsDiv.classList.remove('hidden');
+                toggleButton.textContent = 'Hide settings';
+            } else {
+                settingsDiv.classList.add('hidden');
+                toggleButton.textContent = 'Show settings';
+            }
+        }
+
+        // Add event listener when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggleButton = document.getElementById('settingsToggle');
+            toggleButton.addEventListener('click', toggleSettings);
+        });
+    </script>
+</body>
+
+</html>
