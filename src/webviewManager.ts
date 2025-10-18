@@ -148,6 +148,7 @@ export class WebviewManager implements vscode.Disposable {
     }
 
     private async handleTcCommand(): Promise<void> {
+        this.clearEditorDecorations();
         try {
             const content = this.getActiveEditorContent();
             const response = await tc(content, this.steps, this.inputs);
@@ -158,6 +159,7 @@ export class WebviewManager implements vscode.Disposable {
     }
 
     private async handleProofCommand(): Promise<void> {
+        this.clearEditorDecorations();
         try {
             const content = this.getActiveEditorContent();
             const response = await proof(content, this.steps, this.inputs);
