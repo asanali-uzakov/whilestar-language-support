@@ -3,10 +3,11 @@
   "displayName": "WhileStar Language Support",
   "description": "WhileStar Language Support",
   "version": "0.0.1",
-  "publisher": "publisher-name",
+  "publisher": "assanali-uzakov",
+  "icon": "resources/whilestar-icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/publisher-name/whilestar-language-support"
+    "url": "https://github.com/asanali-uzakov/whilestar-language-support"
   },
   "packageManager": "pnpm@9.15.4",
   "engines": {
