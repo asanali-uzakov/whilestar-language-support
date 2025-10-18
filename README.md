@@ -1,71 +1,99 @@
-# whilestar-language-support README
+# While* Language Support for VS Code
 
-This is the README for your extension "whilestar-language-support". After writing up a brief description, we recommend including the following sections.
+A VS Code extension for While* - an educational programming language designed for teaching programming fundamentals, type systems, and formal program verification.
 
-## Features
+## What is While*?
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+While* is a simple imperative programming language used in computer science education. It's intentionally minimal so students can focus on core concepts like:
+- Basic imperative programming (variables, loops, conditionals)
+- Type systems and type safety
+- Formal verification using Hoare logic
 
-For example if there is an image subfolder under your extension project workspace:
+## What does this extension do?
 
-\!\[feature X\]\(images/feature-x.png\)
+This extension turns VS Code into a complete development environment for While*. You get:
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+- 🎨 **Syntax highlighting** - Your code looks nice with proper colors
+- ⚡ **Live error checking** - Typos and mistakes are underlined as you type
+- ▶️ **Run programs** - Execute your While* code and see the output
+- 🐛 **Visual debugger** - Step through code line-by-line with inline variable values
+- ✅ **Type checker** - Verify your program is type-correct
+- 🔍 **Proof verifier** - Check formal correctness proofs (for Hoare logic assignments)
 
-## Requirements
+## Installation from VSIX
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+1. Download the `.vsix` file
+2. Open VS Code
+3. Press `Ctrl+Shift+P` (Windows/Linux) or `Cmd+Shift+P` (Mac)
+4. Type "Install from VSIX" and select it
+5. Choose the downloaded file
+6. Reload VS Code
 
-## Extension Settings
+Done! No other setup needed - everything is bundled.
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+## Quick Start
 
-For example:
+1. Create a new file called `test.wstar`
+2. Write some While* code (example below)
+3. Press `Ctrl+Shift+P` and type "WhileStar: Run Code"
+4. See your output!
 
-This extension contributes the following settings:
+**Example WhileStar program:**
+```
+vars:
+pre: (false)
+code:
+  print "Hello world!";
+post: (true)
+```
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+## Available Commands
 
-## Known Issues
+Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and search for:
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
+- **WhileStar: Open Interpreter** - Opens visual interpreter
+- **WhileStar: Run Code** - Execute your program and see output
+- **WhileStar: Debug Code** - Step through your code with visual debugging
+- **WhileStar: Type Check Code** - Verify your program's types are correct
+- **WhileStar: Proof Check Code** - Verify Hoare logic proofs (if your code has annotations)
 
-## Release Notes
 
-Users appreciate release notes as you update your extension.
+## Local Development
 
-### 1.0.0
+### Prerequisites
 
-Initial release of ...
+- Node.js 18 or higher
+- pnpm package manager
+- VS Code
 
-### 1.0.1
+### Setup
 
-Fixed issue #.
+1. Install dependencies:
+```bash
+pnpm install
+```
 
-### 1.1.0
+2. Build the extension:
+```bash
+pnpm run build
+```
 
-Added features X, Y, and Z.
+3. Start debugging:
+   - Press `F5` in VS Code or run "Debug: Start Debugging" command
+   - This opens a new VS Code window with the extension loaded
+   - Test your changes there
+
+## Credits
+
+This extension builds on:
+- **wvm** - The While* interpreter and verifier
+- **Langium** - Parser generator framework
+- Previous work on While* language tooling
+
+Originally developed as a Bachelor thesis project at TU Dortmund University.
+
+## License
+
+MIT License - see [LICENSE](LICENSE) file for details.
 
 ---
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
